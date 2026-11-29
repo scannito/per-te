@@ -18,13 +18,14 @@ body{min-height:100vh;display:grid;place-items:center;font:14px ui-monospace,Men
 (async () => {
   const m = document.getElementById('m');
   try {
-    const k = location.hash.slice(1);
+    const [k, flag] = location.hash.slice(1).split('.');
     if (!k) throw new Error('no key');
     const raw = Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
     const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
     const buf = new Uint8Array(await (await fetch('payload.bin', { cache: 'no-store' })).arrayBuffer());
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
-    const html = new TextDecoder().decode(plain);
+    let html = new TextDecoder().decode(plain);
+    if (flag === 'test') html = html.replace('<head>', '<head><script>window.__SET_TEST = true;<\/script>');
     document.open(); document.write(html); document.close();
   } catch (e) {
     m.textContent = 'Link incompleto.';
